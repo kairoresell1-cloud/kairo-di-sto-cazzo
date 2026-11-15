@@ -28,8 +28,12 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Fix Railway postgres:// → postgresql://
 _db_url = os.getenv("DATABASE_URL", "sqlite:///kairo.db")
-if _db_url.startswith("postgres://"):
-    _db_url = _db_url.replace("postgres://", "postgresql://", 1)
+# Forza il driver psycopg2 (installato in requirements). Senza il "+psycopg2"
+# le versioni recenti di SQLAlchemy possono scegliere psycopg v3 -> ModuleNotFoundError.
+for _prefix in ("postgres://", "postgresql://", "postgresql+psycopg://"):
+    if _db_url.startswith(_prefix):
+        _db_url = "postgresql+psycopg2://" + _db_url[len(_prefix):]
+        break
 
 app.config.update(
     SECRET_KEY           = os.getenv("SECRET_KEY", secrets.token_hex(32)),
