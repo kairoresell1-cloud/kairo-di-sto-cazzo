@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAIRO | Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css?v=4.0">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/static/index.html" class="logo">KAIRO</a>
+    <div class="nav-links" id="navAuth">
+      <!-- Injected by JS -->
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-head">
+      <div class="eyebrow">Dashboard</div>
+      <h2 id="welcomeMsg">Your Keys</h2>
+      <p>Generate a fresh Netflix login link whenever you need one.</p>
+    </div>
+
+    <form id="dashRedeem" class="card dash-redeem">
+      <div>
+        <h3>Redeem a key</h3>
+        <p class="card-sub">Have a new access key? Add it to your account.</p>
+      </div>
+      <div class="redeem-inline">
+        <div class="field">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/></svg>
+          <input type="text" id="dashKey" placeholder="KAIRO-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" required aria-label="Access key">
+        </div>
+        <button type="submit" class="btn btn-primary" id="dashRedeemBtn">Redeem key</button>
+      </div>
+    </form>
+
+    <div class="section-label">Your keys</div>
+    <div id="keysGrid" class="grid">
+      <!-- Keys injected here -->
+    </div>
+    <div id="emptyState" class="hidden empty">
+      <p>No keys yet. Redeem your first key above to start streaming.</p>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/kairo.js?v=4.0"></script>
+  <script src="/static/dashboard.js?v=4.0"></script>
+</body>
+</html>
