@@ -7,291 +7,257 @@
   <meta name="description" content="Kairo — Instant premium Netflix access. Redeem your key and start streaming in seconds.">
   <link rel="stylesheet" href="/static/style.css">
   <style>
-    /* ── Landing-specific styles ── */
-    .landing-bg {
-      position: fixed; inset: 0; z-index: -2;
-      background: 
-        radial-gradient(ellipse at 20% 50%, rgba(229,9,20,0.12) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 20%, rgba(255,215,0,0.06) 0%, transparent 40%),
-        radial-gradient(ellipse at 50% 80%, rgba(229,9,20,0.06) 0%, transparent 50%),
-        #050505;
-    }
-    .landing-bg::after {
-      content: ""; position: fixed; inset: 0; z-index: -1;
-      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
-      pointer-events: none;
-    }
+    /* ── Landing ── */
+    .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: max(20px, 4vw); }
 
-    .hero-landing { text-align: center; padding: 3rem 0 1.5rem; }
-    .hero-landing .brand {
-      font-size: 5rem; font-weight: 800; letter-spacing: 8px;
-      background: linear-gradient(135deg, #E50914 0%, #ff6b6b 40%, #FFD700 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      text-transform: uppercase; line-height: 1;
-      filter: drop-shadow(0 4px 30px rgba(229,9,20,0.4));
-      animation: brandGlow 4s ease-in-out infinite alternate;
-    }
-    @keyframes brandGlow {
-      0% { filter: drop-shadow(0 4px 30px rgba(229,9,20,0.3)); }
-      100% { filter: drop-shadow(0 4px 50px rgba(229,9,20,0.6)); }
-    }
-    .hero-landing .slogan {
-      font-size: 1.3rem; color: var(--text-muted); margin-top: 0.8rem;
-      font-weight: 300; letter-spacing: 3px; text-transform: uppercase;
-    }
-    .hero-landing .sub-slogan {
-      font-size: 1rem; color: rgba(255,255,255,0.4); margin-top: 0.4rem;
-      font-weight: 300;
-    }
+    .hero { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 4rem; align-items: center; padding-block: clamp(3rem, 8vw, 6.5rem) clamp(3rem, 6vw, 5rem); }
+    .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5.2rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; text-wrap: balance; }
+    .hero h1 em { font-style: normal; color: var(--red); }
+    .hero .lead { margin-top: 1.4rem; font-size: 1.1rem; color: var(--text-muted); max-width: 46ch; line-height: 1.65; }
 
-    /* Redeem card */
-    .redeem-card {
-      max-width: 480px; margin: 2rem auto 0;
-      background: rgba(15,15,15,0.85);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px; padding: 2.5rem;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 80px rgba(229,9,20,0.08);
-      position: relative; overflow: hidden;
+    .redeem { margin-top: 2.2rem; max-width: 520px; }
+    .redeem-bar {
+      display: flex; gap: 8px; padding: 6px;
+      background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      transition: border-color .2s, box-shadow .2s;
     }
-    .redeem-card::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, #E50914, #FFD700, transparent);
+    .redeem-bar:focus-within { border-color: var(--red); box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 3px rgba(229,9,20,0.15); }
+    .redeem-bar .field { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+    .redeem-bar .field svg { position: absolute; left: 14px; color: var(--text-dim); }
+    .redeem-bar input {
+      width: 100%; border: none; background: transparent; box-shadow: none;
+      padding: 0.85rem 0.8rem 0.85rem 2.7rem;
+      font-family: var(--font-mono); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
     }
-    .redeem-card h2 {
-      text-align: center; font-size: 1.4rem; font-weight: 600; margin-bottom: 0.3rem;
-    }
-    .redeem-card .card-subtitle {
-      text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.8rem;
-    }
+    .redeem-bar input::placeholder { text-transform: none; letter-spacing: 0.03em; font-weight: 500; font-family: var(--font-body); }
+    .redeem-bar input:focus { box-shadow: none; }
+    .redeem-bar .btn { padding-inline: 1.5rem; border-radius: 10px; }
+    .redeem-note { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 1.1rem; font-size: 0.82rem; color: var(--text-dim); }
+    .redeem-note span { display: inline-flex; align-items: center; gap: 6px; }
+    .redeem-note svg { color: var(--success); }
 
-    .key-input-wrap {
-      position: relative; margin-bottom: 1.5rem;
-    }
-    .key-input-wrap .key-icon {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      font-size: 1.2rem; opacity: 0.4;
-    }
-    .key-input-wrap input {
-      width: 100%; padding: 1rem 1rem 1rem 2.8rem;
-      font-size: 1.05rem; letter-spacing: 2px; font-weight: 500;
-      text-transform: uppercase; background: rgba(0,0,0,0.6);
-      border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
-    }
-    .key-input-wrap input::placeholder {
-      letter-spacing: 1px; text-transform: none; font-weight: 400;
-      color: rgba(255,255,255,0.25);
-    }
-    .key-input-wrap input:focus {
-      border-color: #E50914;
-      box-shadow: 0 0 0 3px rgba(229,9,20,0.15), 0 0 20px rgba(229,9,20,0.1);
-    }
+    /* Netflix-style backdrop: a tilted wall of posters fading to black */
+    .lm { position: relative; isolation: isolate; overflow: hidden; }
+    .poster-wall { position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: -1; overflow: hidden; pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%); mask-image: linear-gradient(to bottom, #000 0%, transparent 92%); }
+    .poster-wall div { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; transform: rotate(-7deg) scale(1.3) translate(-4%, -6%); transform-origin: top left; opacity: .75; }
+    .poster-wall i { display: block; aspect-ratio: 2/3; border-radius: 8px; background: linear-gradient(160deg, #3a0a0f, #0e0e11); border: 1px solid rgba(255,255,255,0.05); }
+    .poster-wall i:nth-child(5n+1) { background: linear-gradient(160deg, #8a0f19, #1a0507); }
+    .poster-wall i:nth-child(5n+2) { background: linear-gradient(160deg, #23232b, #0c0c0f); }
+    .poster-wall i:nth-child(5n+3) { background: linear-gradient(160deg, #5c1218, #120608); }
+    .poster-wall i:nth-child(5n+4) { background: linear-gradient(160deg, #2a2216, #0d0b08); }
+    .poster-wall i:nth-child(7n+3) { background: linear-gradient(160deg, #e50914, #4a0409); }
+    .poster-wall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 25% 45%, rgba(8,8,10,0.85), transparent 75%); }
 
-    .redeem-btn {
-      width: 100%; padding: 1rem; font-size: 1.05rem; font-weight: 600;
-      letter-spacing: 1px; text-transform: uppercase;
-      background: linear-gradient(135deg, #E50914, #b80710);
-      border: none; border-radius: 10px; color: white; cursor: pointer;
-      box-shadow: 0 4px 20px rgba(229,9,20,0.35);
-      transition: all 0.3s ease;
-    }
-    .redeem-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 30px rgba(229,9,20,0.5);
-    }
-    .redeem-btn:active { transform: translateY(0); }
-    .redeem-btn:disabled {
-      opacity: 0.6; cursor: not-allowed; transform: none;
-    }
+    /* Netflix-style row: Top 10 posters + continue watching */
+    .rows { width: 100%; max-width: 480px; margin-inline: auto; }
+    .rows-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+    .rows-label .live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-body); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    .top10 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .poster { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55); transition: transform .3s ease; }
+    .poster:hover { transform: scale(1.05) translateY(-4px); z-index: 2; }
+    .poster::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,8,10,0.85) 0%, transparent 60%); }
+    .poster.p1 { background: radial-gradient(ellipse 90% 60% at 70% 20%, #e50914, transparent 70%), linear-gradient(160deg, #5c0b12, #0a0a0c); }
+    .poster.p2 { background: radial-gradient(ellipse 90% 60% at 30% 25%, #8a6a1c, transparent 70%), linear-gradient(160deg, #2a2216, #0a0a0c); }
+    .poster.p3 { background: radial-gradient(ellipse 90% 60% at 60% 20%, #3b4a8a, transparent 70%), linear-gradient(160deg, #161a2e, #0a0a0c); }
+    .poster .pt { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: 0.78rem; line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+    .poster .num { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: 4.4rem; line-height: .75; letter-spacing: -0.06em; color: rgba(8,8,10,0.55); -webkit-text-stroke: 2px #fff; }
+    .poster.p1 .pt { margin-top: 20px; }
+    .poster .newtag { position: absolute; z-index: 2; top: 0; right: 8px; padding: 4px 6px 6px; background: var(--red); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 0 0 4px 4px; }
+    .cw { margin-top: 14px; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-2); }
+    .cw-thumb { position: relative; flex-shrink: 0; width: 104px; aspect-ratio: 16/10; border-radius: 7px; background: radial-gradient(ellipse 80% 70% at 70% 30%, rgba(229,9,20,0.8), transparent 70%), linear-gradient(150deg, #2a0a0e, #0a0a0c); display: grid; place-items: center; border: 1px solid var(--line-2); }
+    .cw-thumb span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #fff; background: rgba(0,0,0,0.4); }
+    .cw-info { min-width: 0; flex: 1; }
+    .cw-info small { display: block; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--red-hi); }
+    .cw-info b { display: block; font-family: var(--font-display); font-size: 0.95rem; margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cw-bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.18); overflow: hidden; }
+    .cw-bar::after { content: ""; display: block; width: 62%; height: 100%; background: var(--red); }
 
     /* Features */
-    .features {
-      display: flex; justify-content: center; gap: 3rem;
-      margin-top: 3rem; flex-wrap: wrap; padding: 0 1rem;
-    }
-    .feature {
-      text-align: center; max-width: 160px;
-    }
-    .feature-icon {
-      font-size: 2rem; margin-bottom: 0.5rem;
-    }
-    .feature h4 { font-size: 0.95rem; font-weight: 500; margin-bottom: 0.3rem; }
-    .feature p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+    .section-title { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 0.5rem; }
+    .section-sub { color: var(--text-muted); max-width: 52ch; }
+    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 2.2rem; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .feature { background: var(--surface); padding: 1.7rem 1.5rem; transition: background .2s; }
+    .feature:hover { background: var(--surface-2); }
+    .feature-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--red-soft); color: var(--red-hi); border: 1px solid var(--red-line); margin-bottom: 1.1rem; }
+    .feature h4 { font-size: 1rem; margin-bottom: 0.4rem; }
+    .feature p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; }
 
-    /* Buy section */
-    .buy-section {
-      text-align: center; margin-top: 3rem; padding: 2rem 0;
+    /* Steps, styled like a Top 10 row */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 2.2rem; counter-reset: s; }
+    .step { counter-increment: s; position: relative; display: flex; align-items: center; gap: 0.4rem; padding: 1.2rem 1.2rem 1.2rem 0.5rem; border-radius: var(--radius); background: linear-gradient(90deg, transparent, var(--surface) 35%); }
+    .step::before { content: counter(s); font-family: var(--font-display); font-weight: 800; font-size: 7rem; line-height: .8; color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,0.28); letter-spacing: -0.08em; padding-right: 0.5rem; flex-shrink: 0; }
+    .step:hover::before { -webkit-text-stroke-color: var(--red-hi); }
+    .step h4 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .step p { font-size: 0.86rem; color: var(--text-muted); }
+    .step div { min-width: 0; }
+
+    /* Discord band */
+    .buy { margin-top: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;
+      padding: 2rem clamp(1.4rem, 4vw, 2.6rem); border-radius: 18px; border: 1px solid var(--red-line);
+      background: linear-gradient(110deg, rgba(229,9,20,0.14), var(--surface) 60%); }
+    .buy h3 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+    .buy p { color: var(--text-muted); }
+    .discord-btn { display: inline-flex; align-items: center; gap: 10px; padding: 0.85rem 1.6rem; border-radius: 10px; background: #5865F2; color: #fff; font-weight: 600; font-size: 0.95rem; box-shadow: 0 8px 26px rgba(88,101,242,0.32); transition: transform .2s, box-shadow .2s; }
+    .discord-btn:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 12px 34px rgba(88,101,242,0.48); }
+    .discord-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+    .landing-footer { margin-top: 3.5rem; border-top: 1px solid var(--line); }
+    .landing-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.6rem; font-size: 0.8rem; color: var(--text-dim); flex-wrap: wrap; }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; gap: 3rem; }
+      .poster-wall div { grid-template-columns: repeat(7, 1fr); }
+      .rows { max-width: 440px; }
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: 1fr; }
     }
-    .buy-section p {
-      color: var(--text-muted); font-size: 1rem; margin-bottom: 1rem;
-    }
-    .discord-btn {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 0.85rem 2rem; border-radius: 10px;
-      background: #5865F2; color: white; font-weight: 600;
-      font-size: 1rem; text-decoration: none;
-      box-shadow: 0 4px 20px rgba(88,101,242,0.35);
-      transition: all 0.3s ease; border: none; cursor: pointer;
-    }
-    .discord-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 30px rgba(88,101,242,0.5);
-      color: white;
-    }
-    .discord-btn svg {
-      width: 22px; height: 22px; fill: currentColor;
+    @media (max-width: 520px) {
+      .redeem-bar { flex-direction: column; }
+      .redeem-bar .btn { width: 100%; padding-block: 0.85rem; }
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .feature { padding: 1.2rem 1rem; }
+      .feature p { font-size: 0.8rem; }
+      .step::before { font-size: 5rem; }
+      .poster .num { font-size: 3.4rem; }
+      .poster .pt { font-size: 0.64rem; }
+      .cw-thumb { width: 84px; }
+      .hero h1 { font-size: 2.6rem; }
     }
 
-    /* Separator */
-    .sep {
-      width: 60px; height: 2px; margin: 2.5rem auto;
-      background: linear-gradient(90deg, transparent, rgba(229,9,20,0.5), transparent);
-    }
-
-    /* Footer */
-    .landing-footer {
-      text-align: center; padding: 2rem 0 1.5rem;
-      color: rgba(255,255,255,0.2); font-size: 0.8rem;
-    }
-
-    @media (max-width: 600px) {
-      .hero-landing .brand { font-size: 3rem; letter-spacing: 4px; }
-      .hero-landing .slogan { font-size: 1rem; letter-spacing: 1px; }
-      .redeem-card { margin: 1.5rem 1rem 0; padding: 1.8rem; }
-      .features { gap: 1.5rem; }
-    }
-    
-    /* Redeem Animation */
-    #unlockAnimation {
-      position: fixed; inset: 0; z-index: 9999;
-      background: rgba(0,0,0,0.9);
-      display: flex; justify-content: center; align-items: center;
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
-    }
+    /* Unlock overlay */
+    #unlockAnimation { position: fixed; inset: 0; z-index: 9999; background: rgba(8,8,10,0.92); display: flex; justify-content: center; align-items: center; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); opacity: 0; pointer-events: none; transition: opacity .4s ease; }
     #unlockAnimation.active { opacity: 1; pointer-events: auto; }
-    .glass-ticket-3d {
-      width: 320px; height: 180px;
-      background: linear-gradient(135deg, rgba(229,9,20,0.3), rgba(255,255,255,0.05));
-      border: 1px solid rgba(255,255,255,0.2);
-      border-top: 2px solid rgba(255,255,255,0.5);
-      border-left: 2px solid rgba(255,255,255,0.3);
-      border-radius: 20px;
-      box-shadow: 0 0 50px rgba(229,9,20,0.4), inset 0 0 30px rgba(255,255,255,0.1);
-      position: relative; overflow: hidden;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      transform: perspective(1000px) rotateX(60deg) scale(0.5);
-      opacity: 0;
-    }
-    #unlockAnimation.active .glass-ticket-3d {
-      animation: ticketPop 2.5s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    @keyframes ticketPop {
-      0% { transform: perspective(1000px) rotateX(60deg) scale(0.5); opacity: 0; }
-      30% { transform: perspective(1000px) rotateX(0deg) scale(1.1); opacity: 1; }
-      50% { transform: perspective(1000px) rotateX(0deg) scale(1); box-shadow: 0 0 100px rgba(229,9,20,0.9), inset 0 0 50px rgba(255,255,255,0.3); }
-      100% { transform: perspective(1000px) rotateX(0deg) scale(1); box-shadow: 0 0 40px rgba(229,9,20,0.5), inset 0 0 30px rgba(255,255,255,0.1); opacity: 1; }
-    }
-    .scanline {
-      position: absolute; top: -100%; left: 0; width: 100%; height: 3px;
-      background: #fff; box-shadow: 0 0 15px #fff, 0 0 30px #FFD700;
-      opacity: 0;
-    }
-    #unlockAnimation.active .scanline {
-      animation: scan 2s ease-in-out infinite;
-      animation-delay: 0.5s;
-    }
-    @keyframes scan {
-      0% { top: -10%; opacity: 1; }
-      100% { top: 110%; opacity: 1; }
-    }
-    .ticket-content h2 { font-size: 1.8rem; font-weight: 800; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.5); margin-bottom: 0.2rem; }
-    .ticket-content p { font-size: 0.9rem; color: var(--accent-gold); font-weight: 500; text-transform: uppercase; letter-spacing: 2px; }
+    .unlock-card { text-align: center; padding: 2.5rem 3rem; border-radius: 20px; border: 1px solid var(--red-line); background: var(--surface); box-shadow: 0 0 80px rgba(229,9,20,0.3); transform: scale(.9); opacity: 0; position: relative; overflow: hidden; }
+    #unlockAnimation.active .unlock-card { animation: unlockIn .6s cubic-bezier(.2,.9,.3,1.2) forwards; }
+    @keyframes unlockIn { to { transform: scale(1); opacity: 1; } }
+    .unlock-check { width: 56px; height: 56px; margin: 0 auto 1.1rem; border-radius: 50%; display: grid; place-items: center; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.4); color: var(--success); }
+    .unlock-card h2 { font-size: 1.6rem; letter-spacing: 0.06em; }
+    .unlock-card p { margin-top: 0.4rem; color: var(--text-muted); font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    .scanline { position: absolute; left: 0; right: 0; height: 2px; top: -5%; background: linear-gradient(90deg, transparent, var(--red-hi), transparent); opacity: 0; }
+    #unlockAnimation.active .scanline { animation: scan 1.6s ease-in-out infinite .4s; }
+    @keyframes scan { 0% { top: -5%; opacity: 1; } 100% { top: 105%; opacity: 1; } }
   </style>
 </head>
 <body>
-  <div class="landing-bg"></div>
-
   <nav class="navbar">
     <div class="logo">KAIRO</div>
     <div class="nav-links" id="navAuth">
-      <a href="/auth/login" class="btn btn-secondary" id="loginBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      <a href="/auth/login" class="btn btn-secondary btn-sm" id="loginBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
         Sign in
       </a>
     </div>
   </nav>
 
-  <main class="container">
-    <!-- Hero -->
-    <div class="hero-landing">
-      <div class="brand">KAIRO</div>
-      <div class="slogan">Stream Without Limits</div>
-      <div class="sub-slogan">Premium Netflix access · Instant login · Any device</div>
-    </div>
+  <main class="lm">
+    <div class="poster-wall" aria-hidden="true"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="wrap">
+      <!-- Hero -->
+      
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Premium Netflix access</div>
+          <h1>Netflix, <em>unlocked.</em></h1>
+          <p class="lead">Redeem your key, get a fresh Netflix login link and press play on any screen. No setup, no waiting.</p>
 
-    <!-- Redeem card -->
-    <div class="redeem-card">
-      <h2>🔑 Redeem Your Key</h2>
-      <p class="card-subtitle">Enter your exclusive access key to unlock Netflix instantly</p>
-      <form id="redeemForm">
-        <div class="key-input-wrap">
-          <span class="key-icon">🔐</span>
-          <input type="text" id="keyCode" placeholder="KAIRO-XXXX-XXXX-XXXX" required autocomplete="off" spellcheck="false">
+          <form id="redeemForm" class="redeem">
+            <div class="redeem-bar">
+              <div class="field">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></svg>
+                <input type="text" id="keyCode" placeholder="KAIRO-XXXX-XXXX-XXXX" required autocomplete="off" spellcheck="false" aria-label="Access key">
+              </div>
+              <button type="submit" class="btn btn-primary" id="redeemBtn">Redeem key</button>
+            </div>
+            <div class="redeem-note">
+              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Instant activation</span>
+              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Sign in with Google</span>
+            </div>
+          </form>
         </div>
-        <button type="submit" class="redeem-btn" id="redeemBtn">
-          ⚡ Redeem Now
-        </button>
-      </form>
-    </div>
 
-    <!-- Features -->
-    <div class="features">
-      <div class="feature">
-        <div class="feature-icon">⚡</div>
-        <h4>Instant Access</h4>
-        <p>Login in seconds, no setup needed</p>
-      </div>
-      <div class="feature">
-        <div class="feature-icon">📱</div>
-        <h4>Any Device</h4>
-        <p>Works on PC, mobile, tablet, TV</p>
-      </div>
-      <div class="feature">
-        <div class="feature-icon">🔄</div>
-        <h4>Auto Refresh</h4>
-        <p>Links regenerate automatically</p>
-      </div>
-      <div class="feature">
-        <div class="feature-icon">🛡️</div>
-        <h4>Secure</h4>
-        <p>Encrypted tokens, Google auth</p>
-      </div>
-    </div>
+        <div class="rows" aria-hidden="true">
+          <div class="rows-label"><span>Top 10 today</span><span class="live"><i class="dot green"></i>Streaming now</span></div>
+          <div class="top10">
+            <div class="poster p1"><b class="newtag">New</b><span class="pt">Midnight Run</span><span class="num">1</span></div>
+            <div class="poster p2"><span class="pt">Golden Hour</span><span class="num">2</span></div>
+            <div class="poster p3"><span class="pt">The Last Signal</span><span class="num">3</span></div>
+          </div>
+          <div class="cw">
+            <div class="cw-thumb"><span><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><polygon points="7 4 20 12 7 20"/></svg></span></div>
+            <div class="cw-info"><small>Continue watching</small><b>The Last Signal &middot; S1 E4</b><div class="cw-bar"></div></div>
+          </div>
+        </div>
+      </section>
 
-    <!-- Buy / Discord -->
-    <div class="sep"></div>
-    <div class="buy-section">
-      <p>Don't have a key yet? <strong style="color:#fff">Get one now!</strong></p>
-      <a href="https://discord.gg/Q8uVBaeCwY" target="_blank" rel="noopener" class="discord-btn">
-        <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
-        Join Discord & Buy a Key
-      </a>
+      <!-- Features -->
+      <section>
+        <h2 class="section-title">Why Kairo</h2>
+        <p class="section-sub">Everything you need to go from key to streaming, nothing you don't.</p>
+        <div class="features">
+          <div class="feature">
+            <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <h4>Instant access</h4>
+            <p>Login in seconds, no setup needed.</p>
+          </div>
+          <div class="feature">
+            <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+            <h4>Any device</h4>
+            <p>Works on PC, mobile, tablet and TV.</p>
+          </div>
+          <div class="feature">
+            <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M21 21v-5h-5"/></svg></div>
+            <h4>Auto refresh</h4>
+            <p>Links regenerate automatically.</p>
+          </div>
+          <div class="feature">
+            <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <h4>Secure</h4>
+            <p>Encrypted tokens and Google auth.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Steps -->
+      <section style="margin-top:4.5rem">
+        <h2 class="section-title">Top 3 steps to press play</h2>
+        <div class="steps">
+          <div class="step"><div><h4>Get a key</h4><p>Grab an access key from our Discord server.</p></div></div>
+          <div class="step"><div><h4>Redeem it</h4><p>Sign in with Google and enter your key above.</p></div></div>
+          <div class="step"><div><h4>Start watching</h4><p>Generate your Netflix link from the dashboard and open it.</p></div></div>
+        </div>
+      </section>
+
+      <!-- Buy / Discord -->
+      <section class="buy">
+        <div>
+          <h3>Don't have a key yet?</h3>
+          <p>Join the Discord and get one in minutes.</p>
+        </div>
+        <a href="https://discord.gg/Q8uVBaeCwY" target="_blank" rel="noopener" class="discord-btn">
+          <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+          Join Discord
+        </a>
+      </section>
     </div>
   </main>
 
   <footer class="landing-footer">
-    © 2026 Kairo · Premium Access
+    <div class="wrap">
+      <span class="logo" style="font-size:0.95rem">KAIRO</span>
+      <span>© 2026 Kairo · Premium Access</span>
+    </div>
   </footer>
 
   <!-- Redeem Animation Overlay -->
   <div id="unlockAnimation">
-    <div class="glass-ticket-3d">
+    <div class="unlock-card">
       <div class="scanline"></div>
-      <div class="ticket-content text-center">
-        <h2>ACCESS GRANTED</h2>
-        <p>Premium Unlocked</p>
-      </div>
+      <div class="unlock-check"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <h2>ACCESS GRANTED</h2>
+      <p>Premium unlocked</p>
     </div>
   </div>
 
@@ -302,14 +268,14 @@
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await checkAuth(false);
       const navAuth = document.getElementById('navAuth');
-      
+
       if (user) {
         navAuth.innerHTML = `
-          <a href="/dashboard" style="margin-right: 15px; font-weight: 500;">Dashboard</a>
-          ${user.is_admin ? '<a href="/admin" class="gold" style="margin-right: 15px; font-weight: 500;">Admin</a>' : ''}
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="${user.avatar_url || 'https://ui-avatars.com/api/?name=' + user.name + '&background=191919&color=fff'}" style="width:35px; height:35px; border-radius:50%; border: 2px solid rgba(255,255,255,0.1);">
-            <a href="/auth/logout" class="btn btn-secondary" style="padding: 0.4rem 1rem;">Logout</a>
+          <a href="/dashboard">Dashboard</a>
+          ${user.is_admin ? '<a href="/admin" class="gold">Admin</a>' : ''}
+          <div class="nav-user">
+            <img class="avatar" src="${user.avatar_url || 'https://ui-avatars.com/api/?name=' + user.name + '&background=191919&color=fff'}" alt="">
+            <a href="/auth/logout" class="btn btn-secondary btn-sm">Logout</a>
           </div>
         `;
       }
@@ -317,32 +283,27 @@
       document.getElementById('redeemForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const keyInput = document.getElementById('keyCode').value.trim();
-        
+
         if (!user) {
           showToast('Please sign in first to redeem a key', 'error');
           setTimeout(() => { window.location.href = '/auth/login'; }, 1500);
           return;
         }
-        
-        if(!keyInput) return;
-        
+
+        if (!keyInput) return;
+
         const btn = document.getElementById('redeemBtn');
         btn.disabled = true;
-        btn.innerHTML = '⏳ Redeeming...';
-        
+        btn.textContent = 'Redeeming...';
+
         const res = await api('POST', '/api/redeem', { key: keyInput });
         if (res.success) {
-          // Play epic unlock animation
-          const animLayer = document.getElementById('unlockAnimation');
-          animLayer.classList.add('active');
-          
-          setTimeout(() => { 
-            window.location.href = '/dashboard'; 
-          }, 2500);
+          document.getElementById('unlockAnimation').classList.add('active');
+          setTimeout(() => { window.location.href = '/dashboard'; }, 2500);
         } else {
           showToast(res.error || 'Failed to redeem key', 'error');
           btn.disabled = false;
-          btn.innerHTML = '⚡ Redeem Now';
+          btn.textContent = 'Redeem key';
         }
       });
     });

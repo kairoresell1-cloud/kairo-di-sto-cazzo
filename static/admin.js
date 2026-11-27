@@ -53,7 +53,7 @@ async function loadStats() {
     document.getElementById('stat-total-keys').textContent = stats.total_keys;
     document.getElementById('stat-available-keys').textContent = stats.available_keys;
     document.getElementById('stat-redeemed-keys').textContent = stats.redeemed_keys;
-    document.getElementById('stat-valid-cookies').innerHTML = `${stats.valid_cookies} <span style="font-size:1rem;color:var(--text-muted)">(<span style="color:var(--success)">${stats.free_valid_cookies}</span> liberi)</span>`;
+    document.getElementById('stat-valid-cookies').innerHTML = `${stats.valid_cookies} <small>(<b>${stats.free_valid_cookies}</b> liberi)</small>`;
   } catch (e) {
     console.error('Failed to load stats', e);
   }
@@ -87,12 +87,12 @@ async function loadKeysTable(search = '') {
 
       return `
         <tr>
-          <td style="font-family:monospace;">${k.key_code}</td>
+          <td class="mono">${k.key_code}</td>
           <td>${statusBadge}</td>
           <td>${k.user_email || '-'}</td>
           <td>${cookieBadge}</td>
           <td>
-            ${!k.is_revoked ? `<button class="btn btn-danger" style="padding:0.3rem 0.6rem; font-size:0.8rem;" onclick="revokeKey(${k.id})">Revoke</button>` : ''}
+            ${!k.is_revoked ? `<button class="btn btn-danger btn-sm" onclick="revokeKey(${k.id})">Revoke</button>` : ''}
           </td>
         </tr>
       `;
@@ -110,7 +110,7 @@ window.generateNewKeys = async function() {
     showToast(`Generated ${res.keys.length} keys`, 'success');
     const resultDiv = document.getElementById('genResult');
     resultDiv.classList.remove('hidden');
-    resultDiv.innerHTML = res.keys.join('<br>') + `<br><br><button class="btn btn-secondary" onclick="copyToClipboard('${res.keys.join('\\n')}')">Copy All</button>`;
+    resultDiv.innerHTML = res.keys.join('<br>') + `<br><br><button class="btn btn-secondary btn-sm" onclick="copyToClipboard('${res.keys.join('\\n')}')">Copy All</button>`;
     loadStats();
     loadKeysTable();
   } else {
@@ -168,19 +168,19 @@ window.uploadCookies = async function() {
   
   const resultDiv = document.getElementById('cookieResult');
   resultDiv.classList.remove('hidden');
-  resultDiv.innerHTML = '<span style="color:var(--text-dim)">Parsing cookies...</span>';
+  resultDiv.innerHTML = '<span class="result-title muted">Parsing cookies...</span>';
   
   // 1. Estrae i cookie dal testo raw
   const parseRes = await api('POST', '/api/admin/parse-cookies', { cookie: content });
   if (parseRes.error) {
     showToast(parseRes.error, 'error');
-    resultDiv.innerHTML = `<span style="color:var(--error)">${parseRes.error}</span>`;
+    resultDiv.innerHTML = `<span class="result-stats"><span class="bad">${parseRes.error}</span></span>`;
     return;
   }
   
   const sets = parseRes.cookie_sets || [];
   if (sets.length === 0) {
-    resultDiv.innerHTML = '<span style="color:var(--error)">Nessun cookie valido trovato nel testo.</span>';
+    resultDiv.innerHTML = '<span class="result-stats"><span class="bad">Nessun cookie valido trovato nel testo.</span></span>';
     return;
   }
   
@@ -189,13 +189,11 @@ window.uploadCookies = async function() {
   
   for (let i = 0; i < sets.length; i++) {
     resultDiv.innerHTML = `
-      <div style="margin-bottom: 15px; font-size: 1.1rem; color: var(--gold);">
-        ⏳ Scansione in corso: <b>${i + 1} / ${sets.length}</b>
-      </div>
-      <div style="display:flex; gap:20px; font-weight:600; font-size: 1.1rem; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px;">
-        <span style="color:var(--success)">✅ ${added} Aggiunti</span>
-        <span style="color:var(--blue)">⏭️ ${skipped} Duplicati</span>
-        <span style="color:var(--error)">❌ ${invalid} Morti</span>
+      <div class="result-title muted">Scansione in corso: <b>${i + 1} / ${sets.length}</b></div>
+      <div class="result-stats">
+        <span class="ok">${added} Aggiunti</span>
+        <span class="skip">${skipped} Duplicati</span>
+        <span class="bad">${invalid} Morti</span>
       </div>
     `;
     
@@ -207,13 +205,11 @@ window.uploadCookies = async function() {
   
   // 3. Finito
   resultDiv.innerHTML = `
-    <div style="margin-bottom: 15px; font-size: 1.2rem; color: var(--success); font-weight: bold;">
-      ✨ Scansione Completata
-    </div>
-    <div style="display:flex; gap:20px; font-weight:600; font-size: 1.1rem; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-      <span style="color:var(--success)">✅ ${added} Aggiunti</span>
-      <span style="color:var(--blue)">⏭️ ${skipped} Duplicati</span>
-      <span style="color:var(--error)">❌ ${invalid} Morti</span>
+    <div class="result-title done">Scansione completata</div>
+    <div class="result-stats">
+      <span class="ok">${added} Aggiunti</span>
+      <span class="skip">${skipped} Duplicati</span>
+      <span class="bad">${invalid} Morti</span>
     </div>
   `;
   document.getElementById('cookieInput').value = '';
@@ -229,25 +225,25 @@ async function loadUsersTable() {
     const tbody = document.getElementById('usersTableBody');
     tbody.innerHTML = data.users.map(u => {
       let roleBadge = u.is_owner 
-        ? `<span class="badge" style="background:var(--accent-gold); color:black;">Owner</span>`
+        ? `<span class="badge badge-gold">Owner</span>`
         : u.is_admin 
           ? `<span class="badge badge-success">Admin</span>`
-          : `<span class="badge" style="background:rgba(255,255,255,0.1);">User</span>`;
+          : `<span class="badge">User</span>`;
           
       let actions = '';
       if (!u.is_owner) {
         if (u.is_admin) {
-          actions = `<button class="btn btn-danger" style="padding:0.3rem 0.6rem; font-size:0.8rem;" onclick="toggleAdmin(${u.id}, false)">Revoke Admin</button>`;
+          actions = `<button class="btn btn-danger btn-sm" onclick="toggleAdmin(${u.id}, false)">Revoke Admin</button>`;
         } else {
-          actions = `<button class="btn btn-primary" style="padding:0.3rem 0.6rem; font-size:0.8rem;" onclick="toggleAdmin(${u.id}, true)">Make Admin</button>`;
+          actions = `<button class="btn btn-primary btn-sm" onclick="toggleAdmin(${u.id}, true)">Make Admin</button>`;
         }
       }
       
       return `
         <tr>
           <td>
-            <div style="display:flex; align-items:center; gap:10px;">
-              <img src="${u.avatar_url || 'https://ui-avatars.com/api/?name=' + u.name + '&background=191919&color=fff'}" style="width:30px; height:30px; border-radius:50%;">
+            <div class="user-cell">
+              <img src="${u.avatar_url || 'https://ui-avatars.com/api/?name=' + u.name + '&background=191919&color=fff'}" alt="">
               <span>${u.name}</span>
             </div>
           </td>

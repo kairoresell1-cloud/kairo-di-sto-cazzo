@@ -3,17 +3,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!user) return;
 
   document.getElementById('navAuth').innerHTML = `
-    ${user.is_admin ? '<a href="/static/admin.html" class="gold" style="margin-right: 15px;">Admin</a>' : ''}
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <span style="color:var(--text-muted)">${user.name}</span>
-      <img src="${user.avatar_url || 'https://ui-avatars.com/api/?name=' + user.name + '&background=191919&color=fff'}" style="width:35px; height:35px; border-radius:50%;">
-      <a href="/auth/logout" class="btn btn-secondary" style="padding: 0.4rem 1rem;">Logout</a>
+    ${user.is_admin ? '<a href="/static/admin.html" class="gold">Admin</a>' : ''}
+    <div class="nav-user">
+      <span class="name">${user.name}</span>
+      <img class="avatar" src="${user.avatar_url || 'https://ui-avatars.com/api/?name=' + user.name + '&background=191919&color=fff'}" alt="">
+      <a href="/auth/logout" class="btn btn-secondary btn-sm">Logout</a>
     </div>
   `;
 
   document.getElementById('welcomeMsg').textContent = `Your Keys, ${user.name}`;
 
   loadKeys();
+
+  document.getElementById('dashRedeem').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('dashKey');
+    const key = input.value.trim();
+    if (!key) return;
+    const btn = document.getElementById('dashRedeemBtn');
+    btn.disabled = true;
+    btn.textContent = 'Redeeming...';
+    const res = await api('POST', '/api/redeem', { key });
+    if (res.success) {
+      showToast('Key redeemed', 'success');
+      input.value = '';
+      loadKeys();
+    } else {
+      showToast(res.error || 'Failed to redeem key', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Redeem key';
+  });
 });
 
 async function loadKeys() {
@@ -34,46 +54,25 @@ async function loadKeys() {
   keysGrid.classList.remove('hidden');
   
   keysGrid.innerHTML = keys.map(k => `
-    <div class="ticket-card" id="key-card-${k.id}">
-      <div class="ticket-header">
-        <div style="display:flex; justify-content:space-between; align-items:center; transform: translateZ(40px);">
-          <h3 style="letter-spacing:1.5px; font-weight:700; color:var(--text-color); cursor:pointer;" onclick="toggleKey(${k.id}, '${k.key_code}')" id="key-display-${k.id}">
-            ${maskKey(k.key_code)}
-          </h3>
-          <div class="badge ${k.cookie_valid ? 'badge-success' : 'badge-error'}">
-            <div class="dot ${k.cookie_valid ? 'green' : 'red'}"></div>
-            ${k.cookie_valid ? 'Live' : 'Checking'}
-          </div>
+    <div class="key-card" id="key-card-${k.id}">
+      <div class="key-card-top">
+        <button class="key-code" onclick="toggleKey(${k.id}, '${k.key_code}')" id="key-display-${k.id}" title="Click to reveal">${maskKey(k.key_code)}</button>
+        <div class="badge ${k.cookie_valid ? 'badge-success' : 'badge-error'}">
+          <div class="dot ${k.cookie_valid ? 'green' : 'red'}"></div>
+          ${k.cookie_valid ? 'Live' : 'Checking'}
         </div>
       </div>
-      
-      <div class="ticket-body">
-        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1.5rem; text-transform:uppercase; letter-spacing:1px; transform: translateZ(30px);">
-          Redeemed: <span style="color:white; font-weight:600;">${new Date(k.redeemed_at).toLocaleDateString()}</span>
-        </p>
-        
-        <div style="margin-bottom:1rem; transform: translateZ(50px);">
-          <button class="btn btn-primary" style="width:100%; padding:0.75rem; font-size:0.9rem; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow: 0 4px 15px rgba(229,9,20,0.4);" onclick="generateLink(${k.id}, this)">
-            ⚡ GENERA LINK NETFLIX
-          </button>
-        </div>
-        
-        <div id="link-container-${k.id}" class="hidden" style="background:rgba(0,0,0,0.6); padding:1rem; border-radius:8px; border:1px solid rgba(229,9,20,0.3); font-size:0.85rem; position:relative; transform: translateZ(40px);">
-        </div>
+      <div class="key-card-meta">Redeemed <b>${new Date(k.redeemed_at).toLocaleDateString()}</b></div>
+
+      <div class="key-card-body">
+        <button class="btn btn-primary btn-block" onclick="generateLink(${k.id}, this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Genera link Netflix
+        </button>
+        <div id="link-container-${k.id}" class="hidden link-box"></div>
       </div>
     </div>
   `).join('');
-  
-  // Inizializza l'effetto 3D Glass
-  if (window.VanillaTilt) {
-    VanillaTilt.init(document.querySelectorAll(".ticket-card"), {
-      max: 15,
-      speed: 400,
-      glare: true,
-      "max-glare": 0.25,
-      perspective: 1000,
-    });
-  }
 }
 
 function maskKey(key) {
@@ -95,7 +94,7 @@ window.generateLink = async function(id, btnElem) {
   const originalHtml = btnElem ? btnElem.innerHTML : '';
   if (btnElem) {
     btnElem.disabled = true;
-    btnElem.innerHTML = '⏳ Generando Link...';
+    btnElem.textContent = 'Generando link...';
   }
   
   const linkContainer = document.getElementById(`link-container-${id}`);
@@ -115,20 +114,11 @@ window.generateLink = async function(id, btnElem) {
     }
     
     linkContainer.innerHTML = `
-      <div style="font-size:0.75rem; color:var(--accent-gold); margin-bottom:6px; font-weight:600; display:flex; justify-content:space-between; align-items:center;">
-        <span>✨ LINK NETFLIX (UNIVERSALE)</span>
-        <span style="color:var(--text-muted); font-size:0.7rem;">Live Token</span>
-      </div>
-      <div style="background:rgba(0,0,0,0.5); padding:8px; border-radius:6px; font-family:monospace; font-size:0.8rem; word-break:break-all; margin-bottom:10px; border:1px solid rgba(255,255,255,0.05); color:#fff;">
-        ${url}
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-primary" style="flex:1; padding:0.5rem; font-size:0.85rem;" onclick="copyToClipboard('${url}')">
-          📋 Copia Link
-        </button>
-        <button class="btn btn-secondary" style="flex:1; padding:0.5rem; font-size:0.85rem;" onclick="openNetflixLink('${url}')">
-          🚀 Apri Subito
-        </button>
+      <div class="link-box-head"><span>Link Netflix (universale)</span><span>Live token</span></div>
+      <div class="link-url">${url}</div>
+      <div class="link-actions">
+        <button class="btn btn-primary btn-sm" onclick="copyToClipboard('${url}')">Copia link</button>
+        <button class="btn btn-secondary btn-sm" onclick="openNetflixLink('${url}')">Apri subito</button>
       </div>
     `;
     linkContainer.classList.remove('hidden');
