@@ -109,7 +109,10 @@ class Key(db.Model):
             "is_revoked":         self.is_revoked,
             "is_available":       self.is_available,
             "cookie_valid":       self.cookie.is_valid if self.cookie else False,
-            "expires_at":         self.expires_at.isoformat() if self.expires_at else None,
+            # Append "Z": we store naive UTC datetimes, but a bare isoformat()
+            # string (no offset) gets parsed by JS Date() as LOCAL time, which
+            # desyncs the client-side countdown by the viewer's UTC offset.
+            "expires_at":         (self.expires_at.isoformat() + "Z") if self.expires_at else None,
             "is_lifetime":        self.is_lifetime,
             "seconds_remaining":  seconds_remaining,
         }
