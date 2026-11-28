@@ -7,124 +7,104 @@
   <meta name="description" content="Kairo — Instant premium Netflix access. Redeem your key and start streaming in seconds.">
   <link rel="stylesheet" href="/static/style.css">
   <style>
-    /* ── Landing ── */
     .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: max(20px, 4vw); }
 
-    .hero { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 4rem; align-items: center; padding-block: clamp(3rem, 8vw, 6.5rem) clamp(3rem, 6vw, 5rem); }
-    .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5.2rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; text-wrap: balance; }
-    .hero h1 em { font-style: normal; color: var(--red); }
-    .hero .lead { margin-top: 1.4rem; font-size: 1.1rem; color: var(--text-muted); max-width: 46ch; line-height: 1.65; }
+    /* ── Hero ── */
+    .hero { position: relative; isolation: isolate; overflow: hidden; text-align: center; padding: clamp(4.5rem, 11vw, 8.5rem) max(20px, 4vw) clamp(7rem, 12vw, 9.5rem); }
+    .poster-wall { position: absolute; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; }
+    .poster-wall > div { position: absolute; left: -10%; top: -12%; width: 125%; display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; transform: rotate(-9deg); opacity: .62; }
+    .poster-wall .pst-t { display: none; }
+    .hero-shade { position: absolute; inset: 0; z-index: -2; pointer-events: none;
+      background:
+        radial-gradient(ellipse 48% 52% at 50% 45%, rgba(8,8,10,0.94) 0%, rgba(8,8,10,0.7) 60%, transparent 100%),
+        linear-gradient(to bottom, rgba(8,8,10,0.6) 0%, transparent 30%, rgba(8,8,10,0.85) 100%); }
+    .hero-inner { position: relative; max-width: 860px; margin: 0 auto; }
+    .chip-live { display: inline-flex; align-items: center; gap: 8px; padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); background: rgba(8,8,10,0.6); border: 1px solid var(--line-2); backdrop-filter: blur(8px); }
+    .hero h1 { margin-top: 1.5rem; font-size: clamp(3rem, 9.5vw, 6.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: .98; text-wrap: balance; text-shadow: 0 6px 40px rgba(0,0,0,0.6); }
+    .hero h1 em { font-style: normal; color: var(--red); text-shadow: 0 0 60px rgba(229,9,20,0.55); }
+    .hero .lead { margin: 1.5rem auto 0; max-width: 46ch; font-size: clamp(1rem, 2.4vw, 1.25rem); color: #cfcfd6; line-height: 1.55; }
 
-    .redeem { margin-top: 2.2rem; max-width: 520px; }
-    .redeem-bar {
-      display: flex; gap: 8px; padding: 6px;
-      background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-      transition: border-color .2s, box-shadow .2s;
-    }
-    .redeem-bar:focus-within { border-color: var(--red); box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 3px rgba(229,9,20,0.15); }
+    .redeem { margin: 2.4rem auto 0; max-width: 620px; }
+    .redeem-bar { display: flex; gap: 8px; padding: 7px; text-align: left; background: rgba(15,15,18,0.82); backdrop-filter: blur(14px); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); transition: border-color .2s, box-shadow .2s; }
+    .redeem-bar:focus-within { border-color: var(--red); box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 4px rgba(229,9,20,0.18); }
     .redeem-bar .field { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-    .redeem-bar .field svg { position: absolute; left: 14px; color: var(--text-dim); }
-    .redeem-bar input {
-      width: 100%; border: none; background: transparent; box-shadow: none;
-      padding: 0.85rem 0.8rem 0.85rem 2.7rem;
-      font-family: var(--font-mono); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-    }
-    .redeem-bar input::placeholder { text-transform: none; letter-spacing: 0.03em; font-weight: 500; font-family: var(--font-body); }
+    .redeem-bar .field svg { position: absolute; left: 16px; color: var(--text-dim); }
+    .redeem-bar input { width: 100%; border: none; background: transparent; box-shadow: none; padding: 1rem 0.8rem 1rem 3rem; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .redeem-bar input::placeholder { text-transform: none; letter-spacing: 0.02em; font-weight: 500; font-family: var(--font-body); }
     .redeem-bar input:focus { box-shadow: none; }
-    .redeem-bar .btn { padding-inline: 1.5rem; border-radius: 10px; }
-    .redeem-note { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 1.1rem; font-size: 0.82rem; color: var(--text-dim); }
+    .redeem-bar .btn { padding-inline: 1.8rem; border-radius: 11px; font-size: 1rem; }
+    .redeem-note { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin-top: 1.2rem; font-size: 0.84rem; color: #b4b4bd; }
     .redeem-note span { display: inline-flex; align-items: center; gap: 6px; }
     .redeem-note svg { color: var(--success); }
 
-    /* Netflix-style backdrop: a tilted wall of posters fading to black */
-    .lm { position: relative; isolation: isolate; overflow: hidden; }
-    .poster-wall { position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: -1; overflow: hidden; pointer-events: none;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%); mask-image: linear-gradient(to bottom, #000 0%, transparent 92%); }
-    .poster-wall div { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; transform: rotate(-7deg) scale(1.3) translate(-4%, -6%); transform-origin: top left; opacity: .75; }
-    .poster-wall i { display: block; aspect-ratio: 2/3; border-radius: 8px; background: linear-gradient(160deg, #3a0a0f, #0e0e11); border: 1px solid rgba(255,255,255,0.05); }
-    .poster-wall i:nth-child(5n+1) { background: linear-gradient(160deg, #8a0f19, #1a0507); }
-    .poster-wall i:nth-child(5n+2) { background: linear-gradient(160deg, #23232b, #0c0c0f); }
-    .poster-wall i:nth-child(5n+3) { background: linear-gradient(160deg, #5c1218, #120608); }
-    .poster-wall i:nth-child(5n+4) { background: linear-gradient(160deg, #2a2216, #0d0b08); }
-    .poster-wall i:nth-child(7n+3) { background: linear-gradient(160deg, #e50914, #4a0409); }
-    .poster-wall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 25% 45%, rgba(8,8,10,0.85), transparent 75%); }
+    /* The signature red arc */
+    .arc { position: absolute; left: 50%; bottom: -1px; width: 170%; height: clamp(110px, 16vw, 190px); transform: translateX(-50%); overflow: hidden; z-index: -1; pointer-events: none; }
+    .arc::before { content: ""; position: absolute; inset: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: radial-gradient(ellipse 50% 100% at 50% 0%, #ff2a36 0%, var(--red) 25%, rgba(229,9,20,0.25) 60%, transparent 100%); filter: blur(1px); }
+    .arc::after { content: ""; position: absolute; inset: 3px 0 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: var(--bg); box-shadow: inset 0 22px 60px -20px rgba(229,9,20,0.45); }
 
-    /* Netflix-style row: Top 10 posters + continue watching */
-    .rows { width: 100%; max-width: 480px; margin-inline: auto; }
-    .rows-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
-    .rows-label .live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-body); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-    .top10 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .poster { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.55); transition: transform .3s ease; }
-    .poster:hover { transform: scale(1.05) translateY(-4px); z-index: 2; }
-    .poster::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,8,10,0.85) 0%, transparent 60%); }
-    .poster.p1 { background: radial-gradient(ellipse 90% 60% at 70% 20%, #e50914, transparent 70%), linear-gradient(160deg, #5c0b12, #0a0a0c); }
-    .poster.p2 { background: radial-gradient(ellipse 90% 60% at 30% 25%, #8a6a1c, transparent 70%), linear-gradient(160deg, #2a2216, #0a0a0c); }
-    .poster.p3 { background: radial-gradient(ellipse 90% 60% at 60% 20%, #3b4a8a, transparent 70%), linear-gradient(160deg, #161a2e, #0a0a0c); }
-    .poster .pt { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: 0.78rem; line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
-    .poster .num { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: 4.4rem; line-height: .75; letter-spacing: -0.06em; color: rgba(8,8,10,0.55); -webkit-text-stroke: 2px #fff; }
-    .poster.p1 .pt { margin-top: 20px; }
-    .poster .newtag { position: absolute; z-index: 2; top: 0; right: 8px; padding: 4px 6px 6px; background: var(--red); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 0 0 4px 4px; }
-    .cw { margin-top: 14px; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-2); }
-    .cw-thumb { position: relative; flex-shrink: 0; width: 104px; aspect-ratio: 16/10; border-radius: 7px; background: radial-gradient(ellipse 80% 70% at 70% 30%, rgba(229,9,20,0.8), transparent 70%), linear-gradient(150deg, #2a0a0e, #0a0a0c); display: grid; place-items: center; border: 1px solid var(--line-2); }
-    .cw-thumb span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #fff; background: rgba(0,0,0,0.4); }
-    .cw-info { min-width: 0; flex: 1; }
-    .cw-info small { display: block; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--red-hi); }
-    .cw-info b { display: block; font-family: var(--font-display); font-size: 0.95rem; margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cw-bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.18); overflow: hidden; }
-    .cw-bar::after { content: ""; display: block; width: 62%; height: 100%; background: var(--red); }
-
+    /* ── Sections ── */
+    section.block { padding-block: clamp(2.5rem, 6vw, 4.5rem) 0; }
+    .section-title { font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.03em; }
+    .section-sub { color: var(--text-muted); margin-top: 0.4rem; max-width: 54ch; }
     /* Features */
-    .section-title { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 0.5rem; }
-    .section-sub { color: var(--text-muted); max-width: 52ch; }
-    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 2.2rem; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-    .feature { background: var(--surface); padding: 1.7rem 1.5rem; transition: background .2s; }
+    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 2rem; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .feature { background: var(--surface); padding: 1.8rem 1.5rem; transition: background .2s; }
     .feature:hover { background: var(--surface-2); }
-    .feature-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--red-soft); color: var(--red-hi); border: 1px solid var(--red-line); margin-bottom: 1.1rem; }
-    .feature h4 { font-size: 1rem; margin-bottom: 0.4rem; }
-    .feature p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; }
+    .feature-icon { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--red-soft); color: var(--red-hi); border: 1px solid var(--red-line); margin-bottom: 1.1rem; }
+    .feature h4 { font-size: 1.02rem; margin-bottom: 0.4rem; }
+    .feature p { font-size: 0.86rem; color: var(--text-muted); line-height: 1.55; }
 
-    /* Steps, styled like a Top 10 row */
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 2.2rem; counter-reset: s; }
-    .step { counter-increment: s; position: relative; display: flex; align-items: center; gap: 0.4rem; padding: 1.2rem 1.2rem 1.2rem 0.5rem; border-radius: var(--radius); background: linear-gradient(90deg, transparent, var(--surface) 35%); }
-    .step::before { content: counter(s); font-family: var(--font-display); font-weight: 800; font-size: 7rem; line-height: .8; color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,0.28); letter-spacing: -0.08em; padding-right: 0.5rem; flex-shrink: 0; }
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 2rem; counter-reset: s; }
+    .step { counter-increment: s; display: flex; align-items: center; gap: 0.4rem; padding: 1.3rem 1.3rem 1.3rem 0.5rem; border-radius: var(--radius); background: linear-gradient(90deg, transparent, var(--surface) 35%); }
+    .step::before { content: counter(s); font-family: var(--font-title); font-size: 7.5rem; line-height: .8; color: #000; -webkit-text-stroke: 2px rgba(255,255,255,0.3); padding-right: 0.8rem; flex-shrink: 0; transition: -webkit-text-stroke-color .25s; }
     .step:hover::before { -webkit-text-stroke-color: var(--red-hi); }
-    .step h4 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .step h4 { margin-bottom: 0.35rem; font-size: 1.05rem; }
     .step p { font-size: 0.86rem; color: var(--text-muted); }
     .step div { min-width: 0; }
 
-    /* Discord band */
-    .buy { margin-top: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;
-      padding: 2rem clamp(1.4rem, 4vw, 2.6rem); border-radius: 18px; border: 1px solid var(--red-line);
-      background: linear-gradient(110deg, rgba(229,9,20,0.14), var(--surface) 60%); }
-    .buy h3 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+    /* FAQ */
+    .faq { margin-top: 2rem; display: grid; gap: 8px; max-width: 820px; }
+    .faq details { background: var(--surface-2); border-radius: 10px; border: 1px solid transparent; transition: border-color .2s, background .2s; }
+    .faq details:hover { background: var(--surface-3); }
+    .faq details[open] { border-color: var(--line-2); }
+    .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.4rem; font-weight: 600; font-size: 1.02rem; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: ""; flex-shrink: 0; width: 22px; height: 22px; background: linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat, linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat; transition: transform .25s; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { padding: 0 1.4rem 1.3rem; color: var(--text-muted); line-height: 1.65; }
+
+    /* Buy band */
+    .buy { margin-top: clamp(3rem, 6vw, 4.5rem); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; padding: clamp(1.8rem, 4vw, 2.8rem); border-radius: 20px; border: 1px solid var(--red-line); background: radial-gradient(ellipse 60% 140% at 0% 50%, rgba(229,9,20,0.3), transparent 70%), var(--surface); }
+    .buy h3 { font-size: clamp(1.4rem, 3vw, 1.9rem); letter-spacing: -0.02em; margin-bottom: 0.3rem; }
     .buy p { color: var(--text-muted); }
-    .discord-btn { display: inline-flex; align-items: center; gap: 10px; padding: 0.85rem 1.6rem; border-radius: 10px; background: #5865F2; color: #fff; font-weight: 600; font-size: 0.95rem; box-shadow: 0 8px 26px rgba(88,101,242,0.32); transition: transform .2s, box-shadow .2s; }
-    .discord-btn:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 12px 34px rgba(88,101,242,0.48); }
+    .discord-btn { display: inline-flex; align-items: center; gap: 10px; padding: 0.95rem 1.8rem; border-radius: 11px; background: #5865F2; color: #fff; font-weight: 600; font-size: 1rem; box-shadow: 0 10px 30px rgba(88,101,242,0.35); transition: transform .2s, box-shadow .2s; }
+    .discord-btn:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 14px 38px rgba(88,101,242,0.5); }
     .discord-btn svg { width: 20px; height: 20px; fill: currentColor; }
 
-    .landing-footer { margin-top: 3.5rem; border-top: 1px solid var(--line); }
-    .landing-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.6rem; font-size: 0.8rem; color: var(--text-dim); flex-wrap: wrap; }
+    .landing-footer { margin-top: 4rem; border-top: 1px solid var(--line); }
+    .landing-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.8rem; font-size: 0.82rem; color: var(--text-dim); flex-wrap: wrap; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-inner > * { animation: up .7s both cubic-bezier(.2,.7,.2,1); }
+      .hero-inner > *:nth-child(2) { animation-delay: .08s; } .hero-inner > *:nth-child(3) { animation-delay: .16s; }
+      .hero-inner > *:nth-child(4) { animation-delay: .24s; } .hero-inner > *:nth-child(5) { animation-delay: .32s; }
+    }
+    @keyframes up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
     @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; gap: 3rem; }
-      .poster-wall div { grid-template-columns: repeat(7, 1fr); }
-      .rows { max-width: 440px; }
       .features { grid-template-columns: repeat(2, 1fr); }
       .steps { grid-template-columns: 1fr; }
+      .poster-wall > div { grid-template-columns: repeat(7, 1fr); width: 170%; }
     }
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
       .redeem-bar { flex-direction: column; }
-      .redeem-bar .btn { width: 100%; padding-block: 0.85rem; }
-      .features { grid-template-columns: repeat(2, 1fr); }
-      .feature { padding: 1.2rem 1rem; }
-      .feature p { font-size: 0.8rem; }
-      .step::before { font-size: 5rem; }
-      .poster .num { font-size: 3.4rem; }
-      .poster .pt { font-size: 0.64rem; }
-      .cw-thumb { width: 84px; }
-      .hero h1 { font-size: 2.6rem; }
+      .redeem-bar .btn { width: 100%; padding-block: 0.95rem; }
+      .feature { padding: 1.2rem 1rem; } .feature p { font-size: 0.8rem; }
+      .step::before { font-size: 5.5rem; }
+        .buy { flex-direction: column; align-items: flex-start; }
+      .discord-btn { width: 100%; justify-content: center; }
+      .hero { padding-bottom: 7rem; }
     }
 
     /* Unlock overlay */
@@ -152,48 +132,35 @@
     </div>
   </nav>
 
-  <main class="lm">
-    <div class="poster-wall" aria-hidden="true"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <main>
+    <header class="hero">
+      <div class="poster-wall" id="posterWall" aria-hidden="true"></div>
+      <div class="hero-shade"></div>
+      <div class="hero-inner">
+        <span class="chip-live"><span class="dot green"></span>Premium Netflix access</span>
+        <h1>Netflix, <em>unlocked.</em></h1>
+        <p class="lead">Redeem your key, get a fresh Netflix login link and press play on any screen. No setup, no waiting.</p>
+
+        <form id="redeemForm" class="redeem">
+          <div class="redeem-bar">
+            <div class="field">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></svg>
+              <input type="text" id="keyCode" placeholder="KAIRO-XXXX-XXXX-XXXX" required autocomplete="off" spellcheck="false" aria-label="Access key">
+            </div>
+            <button type="submit" class="btn btn-primary" id="redeemBtn">Redeem key</button>
+          </div>
+          <div class="redeem-note">
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Instant activation</span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Sign in with Google</span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>PC, mobile, tablet, TV</span>
+          </div>
+        </form>
+      </div>
+      <div class="arc" aria-hidden="true"></div>
+    </header>
+
     <div class="wrap">
-      <!-- Hero -->
-      
-      <section class="hero">
-        <div>
-          <div class="eyebrow">Premium Netflix access</div>
-          <h1>Netflix, <em>unlocked.</em></h1>
-          <p class="lead">Redeem your key, get a fresh Netflix login link and press play on any screen. No setup, no waiting.</p>
-
-          <form id="redeemForm" class="redeem">
-            <div class="redeem-bar">
-              <div class="field">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></svg>
-                <input type="text" id="keyCode" placeholder="KAIRO-XXXX-XXXX-XXXX" required autocomplete="off" spellcheck="false" aria-label="Access key">
-              </div>
-              <button type="submit" class="btn btn-primary" id="redeemBtn">Redeem key</button>
-            </div>
-            <div class="redeem-note">
-              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Instant activation</span>
-              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Sign in with Google</span>
-            </div>
-          </form>
-        </div>
-
-        <div class="rows" aria-hidden="true">
-          <div class="rows-label"><span>Top 10 today</span><span class="live"><i class="dot green"></i>Streaming now</span></div>
-          <div class="top10">
-            <div class="poster p1"><b class="newtag">New</b><span class="pt">Midnight Run</span><span class="num">1</span></div>
-            <div class="poster p2"><span class="pt">Golden Hour</span><span class="num">2</span></div>
-            <div class="poster p3"><span class="pt">The Last Signal</span><span class="num">3</span></div>
-          </div>
-          <div class="cw">
-            <div class="cw-thumb"><span><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><polygon points="7 4 20 12 7 20"/></svg></span></div>
-            <div class="cw-info"><small>Continue watching</small><b>The Last Signal &middot; S1 E4</b><div class="cw-bar"></div></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Features -->
-      <section>
+      <section class="block">
         <h2 class="section-title">Why Kairo</h2>
         <p class="section-sub">Everything you need to go from key to streaming, nothing you don't.</p>
         <div class="features">
@@ -220,9 +187,8 @@
         </div>
       </section>
 
-      <!-- Steps -->
-      <section style="margin-top:4.5rem">
-        <h2 class="section-title">Top 3 steps to press play</h2>
+      <section class="block">
+        <h2 class="section-title">Press play in 3 steps</h2>
         <div class="steps">
           <div class="step"><div><h4>Get a key</h4><p>Grab an access key from our Discord server.</p></div></div>
           <div class="step"><div><h4>Redeem it</h4><p>Sign in with Google and enter your key above.</p></div></div>
@@ -230,7 +196,17 @@
         </div>
       </section>
 
-      <!-- Buy / Discord -->
+      <section class="block">
+        <h2 class="section-title">Frequently asked questions</h2>
+        <div class="faq">
+          <details><summary>How do I redeem a key?</summary><p>Sign in with Google, paste your key in the box at the top of this page and press Redeem. Your key then appears in your dashboard.</p></details>
+          <details><summary>How do I get my Netflix link?</summary><p>Open your dashboard, pick a key and press "Genera link Netflix". Open the link on the device where you want to watch.</p></details>
+          <details><summary>Which devices can I use?</summary><p>PC, mobile, tablet and smart TV.</p></details>
+          <details><summary>What if a link stops working?</summary><p>Links regenerate automatically. Go back to your dashboard and generate a fresh one.</p></details>
+          <details><summary>Where can I get a key?</summary><p>Join our Discord server and you can get one in minutes.</p></details>
+        </div>
+      </section>
+
       <section class="buy">
         <div>
           <h3>Don't have a key yet?</h3>
@@ -247,7 +223,7 @@
   <footer class="landing-footer">
     <div class="wrap">
       <span class="logo" style="font-size:0.95rem">KAIRO</span>
-      <span>© 2026 Kairo · Premium Access</span>
+      <span>&copy; 2026 Kairo &middot; Premium Access</span>
     </div>
   </footer>
 
@@ -264,6 +240,7 @@
   <div id="toast-container"></div>
 
   <script src="/static/kairo.js"></script>
+  <script src="/static/posters.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await checkAuth(false);

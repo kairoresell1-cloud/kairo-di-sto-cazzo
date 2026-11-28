@@ -3,7 +3,7 @@ models.py — Kairo Redeem database models
 """
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
-from datetime import datetime
+from datetime import datetime, timedelta
 import secrets
 import string
 import os
@@ -76,24 +76,42 @@ class Key(db.Model):
     redeemed_by_id  = db.Column(db.Integer, db.ForeignKey("users.id"))
     cookie_id       = db.Column(db.Integer, db.ForeignKey("cookies_pool.id"))
     is_revoked      = db.Column(db.Boolean, default=False)
+    # NULL = lifetime (never expires). Otherwise the key is auto-revoked once
+    # this timestamp passes (see sweep_expired_keys in app.py).
+    expires_at      = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def is_lifetime(self):
+        return self.expires_at is None
+
+    @property
+    def is_expired(self):
+        return self.expires_at is not None and self.expires_at <= datetime.utcnow()
 
     @property
     def is_available(self):
-        return not self.is_revoked and self.redeemed_by_id is None
+        return not self.is_revoked and self.redeemed_by_id is None and not self.is_expired
 
     @property
     def is_redeemed(self):
         return self.redeemed_by_id is not None and not self.is_revoked
 
     def to_dict(self, include_user=False):
+        seconds_remaining = None
+        if self.expires_at is not None:
+            seconds_remaining = max(0, int((self.expires_at - datetime.utcnow()).total_seconds()))
+
         d = {
-            "id":           self.id,
-            "key_code":     self.key_code,
-            "created_at":   self.created_at.isoformat() if self.created_at else None,
-            "redeemed_at":  self.redeemed_at.isoformat() if self.redeemed_at else None,
-            "is_revoked":   self.is_revoked,
-            "is_available": self.is_available,
-            "cookie_valid": self.cookie.is_valid if self.cookie else False,
+            "id":                 self.id,
+            "key_code":           self.key_code,
+            "created_at":         self.created_at.isoformat() if self.created_at else None,
+            "redeemed_at":        self.redeemed_at.isoformat() if self.redeemed_at else None,
+            "is_revoked":         self.is_revoked,
+            "is_available":       self.is_available,
+            "cookie_valid":       self.cookie.is_valid if self.cookie else False,
+            "expires_at":         self.expires_at.isoformat() if self.expires_at else None,
+            "is_lifetime":        self.is_lifetime,
+            "seconds_remaining":  seconds_remaining,
         }
         if include_user and self.user:
             d["user_email"] = self.user.email
@@ -108,6 +126,52 @@ def generate_key_code() -> str:
     chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
     parts = ["".join(secrets.choice(chars) for _ in range(4)) for _ in range(3)]
     return f"KAIRO-{'-'.join(parts)}"
+
+
+# Allowed duration units for key expiry management (admin panel).
+DURATION_UNITS = ("hours", "days", "months")
+
+
+def duration_to_timedelta(unit: str, amount) -> timedelta:
+    """Convert an admin-picked (unit, amount) pair into a timedelta.
+
+    Months are approximated as 30 days each — good enough for access-key
+    durations and avoids pulling in a calendar-math dependency.
+    """
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        raise ValueError("amount non valido")
+    if amount < 1:
+        raise ValueError("amount deve essere almeno 1")
+
+    if unit == "hours":
+        return timedelta(hours=amount)
+    if unit == "days":
+        return timedelta(days=amount)
+    if unit == "months":
+        return timedelta(days=30 * amount)
+    raise ValueError("unit non valida")
+
+
+def sweep_expired_keys() -> int:
+    """Soft-revoke any key whose expiry has passed.
+
+    Expired keys are marked is_revoked=True (not deleted) so they vanish from
+    the available pool and from the owner's dashboard, while admins keep the
+    history in the keys table. Returns the number of keys swept.
+    """
+    now = datetime.utcnow()
+    expired = Key.query.filter(
+        Key.expires_at.isnot(None),
+        Key.expires_at <= now,
+        Key.is_revoked == False,
+    ).all()
+    for k in expired:
+        k.is_revoked = True
+    if expired:
+        db.session.commit()
+    return len(expired)
 
 
 def get_valid_cookie_for_key(key: Key) -> CookiePool | None:

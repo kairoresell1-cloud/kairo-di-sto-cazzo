@@ -23,18 +23,22 @@
 
     <div class="stats" id="statsGrid">
       <div class="stat" style="--stat-color: var(--line-2)">
+        <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/></svg></div>
         <div class="stat-label">Total keys</div>
         <div class="stat-value" id="stat-total-keys">0</div>
       </div>
       <div class="stat" style="--stat-color: var(--success)">
+        <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         <div class="stat-label">Available keys</div>
         <div class="stat-value" id="stat-available-keys">0</div>
       </div>
       <div class="stat" style="--stat-color: var(--blue)">
+        <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8H4v-8"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/></svg></div>
         <div class="stat-label">Redeemed keys</div>
         <div class="stat-value" id="stat-redeemed-keys">0</div>
       </div>
       <div class="stat" style="--stat-color: var(--gold)">
+        <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
         <div class="stat-label">Valid cookies</div>
         <div class="stat-value" id="stat-valid-cookies">0</div>
       </div>
@@ -57,16 +61,29 @@
 
     <div id="tab-keys" class="tab-content active">
       <div class="card mb-2">
-        <div class="card-head" style="margin-bottom:0">
+        <div class="card-head" style="margin-bottom:0; align-items:flex-start">
           <div>
             <h3>Generate keys</h3>
-            <p class="card-sub">Create a batch of new access keys (1 to 100).</p>
+            <p class="card-sub">Create a batch of new access keys (1 to 100), with the duration they'll have from the moment they're created.</p>
           </div>
-          <div class="inline-form">
-            <input type="number" id="genCount" value="10" min="1" max="100" aria-label="How many keys">
-            <button class="btn btn-primary" onclick="generateNewKeys()">Generate</button>
+          <input type="number" id="genCount" value="10" min="1" max="100" aria-label="How many keys" style="width:90px">
+        </div>
+
+        <div class="modal-label mt-1">Duration</div>
+        <div class="duration-picker" id="genDuration">
+          <div class="duration-seg" data-group="genUnit">
+            <button type="button" data-unit="hours">Hours</button>
+            <button type="button" data-unit="days">Days</button>
+            <button type="button" data-unit="months">Months</button>
+            <button type="button" data-unit="lifetime" class="on">Lifetime</button>
+          </div>
+          <div class="duration-amount hidden-amount" id="genAmountWrap">
+            <input type="number" id="genAmount" value="1" min="1" aria-label="Duration amount">
+            <span id="genAmountLabel">hours</span>
           </div>
         </div>
+
+        <div class="mt-1"><button class="btn btn-primary" onclick="generateNewKeys()">Generate</button></div>
         <div id="genResult" class="hidden output-box"></div>
       </div>
 
@@ -81,6 +98,7 @@
               <tr>
                 <th>Key code</th>
                 <th>Status</th>
+                <th>Expires</th>
                 <th>Redeemed by</th>
                 <th>Cookie</th>
                 <th>Actions</th>
@@ -136,6 +154,62 @@
   </main>
 
   <div id="toast-container"></div>
+
+  <div id="expiryModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="expiryModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="expiryModalTitle">Manage duration</h3>
+        <button class="modal-close" onclick="closeExpiryModal()" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-key" id="expiryModalKey"></div>
+
+      <div class="modal-current">
+        <span class="lbl">Current expiry</span>
+        <span id="expiryModalCurrent" class="expiry-pill">—</span>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-label">Add or remove time</div>
+        <div class="duration-picker" id="modDuration">
+          <div class="duration-seg" data-group="modUnit">
+            <button type="button" data-unit="hours" class="on">Hours</button>
+            <button type="button" data-unit="days">Days</button>
+            <button type="button" data-unit="months">Months</button>
+          </div>
+          <div class="duration-amount" id="modAmountWrap">
+            <input type="number" id="modAmount" value="1" min="1" aria-label="Amount">
+            <span id="modAmountLabel">hours</span>
+          </div>
+        </div>
+        <div class="modal-actions-row">
+          <button class="btn btn-primary" onclick="applyExpiryAction('extend')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add time
+          </button>
+          <button class="btn btn-secondary" onclick="applyExpiryAction('reduce')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Remove time
+          </button>
+        </div>
+        <div class="modal-actions-row">
+          <button class="btn btn-secondary" onclick="applyExpiryAction('set')">Set exact duration from now</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-label">Other</div>
+        <div class="modal-actions-row">
+          <button class="btn btn-secondary" onclick="applyExpiryAction('lifetime')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Make lifetime
+          </button>
+          <button class="btn btn-danger" onclick="revokeKeyFromModal()">Delete key</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="/static/kairo.js?v=4.0"></script>
   <script src="/static/admin.js?v=4.0"></script>

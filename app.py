@@ -12,7 +12,11 @@ from flask_login import LoginManager, login_required, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 from urllib3.exceptions import InsecureRequestWarning
 
-from models import db, User, CookiePool, Key, generate_key_code, get_valid_cookie_for_key
+from models import (
+    db, User, CookiePool, Key,
+    generate_key_code, get_valid_cookie_for_key,
+    duration_to_timedelta, sweep_expired_keys, DURATION_UNITS,
+)
 from auth import auth_bp, init_oauth
 
 # ── Logging ────────────────────────────────────────────────────────────────────
@@ -71,8 +75,31 @@ def unauthorized():
 app.register_blueprint(auth_bp)
 init_oauth(app)
 
+def _ensure_key_expiry_column():
+    """Lightweight auto-migration: add Key.expires_at to an existing table.
+
+    db.create_all() only creates missing tables, never missing columns, so a
+    database created before this feature existed needs this one-time ALTER.
+    Safe to run on every boot: it checks the column exists before adding it.
+    """
+    from sqlalchemy import inspect, text
+    insp = inspect(db.engine)
+    if "keys" not in insp.get_table_names():
+        return  # create_all() will make the table (with the column) from scratch
+    existing_cols = {c["name"] for c in insp.get_columns("keys")}
+    if "expires_at" in existing_cols:
+        return
+    try:
+        with db.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE keys ADD COLUMN expires_at TIMESTAMP"))
+        log.info("Migrated: added keys.expires_at column")
+    except Exception as exc:
+        log.warning("Could not add keys.expires_at column (may already exist): %s", exc)
+
+
 with app.app_context():
     db.create_all()
+    _ensure_key_expiry_column()
 
 # ── Netflix iOS API constants ───────────────────────────────────────────────────
 _TOKEN_NAMES = {"NetflixId", "SecureNetflixId", "nfvdid", "OptanonConsent"}
@@ -385,8 +412,11 @@ def api_redeem():
 
     if not key:
         return jsonify({"error": "Key non trovata."}), 404
+    if key.is_expired and not key.is_revoked:
+        key.is_revoked = True
+        db.session.commit()
     if key.is_revoked:
-        return jsonify({"error": "Key revocata."}), 400
+        return jsonify({"error": "Key revocata o scaduta."}), 400
     if key.redeemed_by_id is not None:
         if key.redeemed_by_id == current_user.id:
             return jsonify({"error": "Hai già riscattato questa key.", "already_yours": True}), 400
@@ -415,6 +445,7 @@ def api_redeem():
 @app.route("/api/my-keys")
 @login_required
 def api_my_keys():
+    sweep_expired_keys()
     keys = Key.query.filter_by(redeemed_by_id=current_user.id, is_revoked=False).all()
     return jsonify([k.to_dict() for k in keys])
 
@@ -428,8 +459,11 @@ def api_generate_link():
     key = Key.query.get(key_id)
     if not key or key.redeemed_by_id != current_user.id:
         return jsonify({"error": "Key non valida."}), 404
+    if key.is_expired and not key.is_revoked:
+        key.is_revoked = True
+        db.session.commit()
     if key.is_revoked:
-        return jsonify({"error": "Key revocata."}), 400
+        return jsonify({"error": "Key revocata o scaduta."}), 400
 
     token = None
     # Auto-rotate up to 3 cookies if one fails
@@ -475,6 +509,7 @@ def api_generate_link():
 @app.route("/api/admin/stats")
 @admin_required
 def api_admin_stats():
+    sweep_expired_keys()
     total_keys    = Key.query.count()
     available     = Key.query.filter_by(is_revoked=False).filter(Key.redeemed_by_id.is_(None)).count()
     redeemed      = Key.query.filter(Key.redeemed_by_id.isnot(None), Key.is_revoked == False).count()
@@ -533,13 +568,25 @@ def api_admin_generate_keys():
     data  = request.get_json(silent=True) or {}
     count = min(int(data.get("count", 1)), 500)  # max 500 per volta
 
+    duration_unit   = data.get("duration_unit", "lifetime")
+    duration_amount = data.get("duration_amount", 1)
+
+    expires_at = None
+    if duration_unit != "lifetime":
+        if duration_unit not in DURATION_UNITS:
+            return jsonify({"error": "Unità di durata non valida."}), 400
+        try:
+            expires_at = datetime.utcnow() + duration_to_timedelta(duration_unit, duration_amount)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+
     new_keys = []
     for _ in range(count):
         code = generate_key_code()
         # Ensure uniqueness
         while Key.query.filter_by(key_code=code).first():
             code = generate_key_code()
-        k = Key(key_code=code)
+        k = Key(key_code=code, expires_at=expires_at)
         db.session.add(k)
         new_keys.append(code)
 
@@ -550,6 +597,7 @@ def api_admin_generate_keys():
 @app.route("/api/admin/keys")
 @admin_required
 def api_admin_keys():
+    sweep_expired_keys()
     q    = request.args.get("q", "").strip()
     page = int(request.args.get("page", 1))
     per_page = 50
@@ -581,6 +629,70 @@ def api_admin_revoke_key():
     db.session.delete(key)
     db.session.commit()
     return jsonify({"success": True})
+
+
+@app.route("/api/admin/set-key-expiry", methods=["POST"])
+@admin_required
+def api_admin_set_key_expiry():
+    """Add, remove, set or clear the expiry of a single existing key.
+
+    Body: { key_id, mode: 'lifetime'|'set'|'extend'|'reduce', unit?, amount? }
+    - lifetime: the key never expires (expires_at = NULL), un-revokes it if
+      it had been auto-revoked by a previous expiry.
+    - set:      expires_at = now + duration (replaces whatever was there).
+    - extend:   adds duration on top of the current expiry (or now, if the
+      key had already expired / has no expiry yet).
+    - reduce:   subtracts duration from the current expiry. If that would put
+      the key in the past, it expires immediately (soft-revoked, like any
+      other expiry) rather than going negative.
+    """
+    data    = request.get_json(silent=True) or {}
+    key_id  = data.get("key_id")
+    mode    = data.get("mode")
+    unit    = data.get("unit")
+    amount  = data.get("amount")
+
+    key = Key.query.get(key_id)
+    if not key:
+        return jsonify({"error": "Key non trovata."}), 404
+
+    now = datetime.utcnow()
+
+    if mode == "lifetime":
+        key.expires_at = None
+        key.is_revoked = False
+        db.session.commit()
+        return jsonify({"success": True, "key": key.to_dict(include_user=True)})
+
+    if mode not in ("set", "extend", "reduce"):
+        return jsonify({"error": "Modalità non valida."}), 400
+
+    try:
+        delta = duration_to_timedelta(unit, amount)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    if mode == "set":
+        key.expires_at = now + delta
+        key.is_revoked = False
+
+    elif mode == "extend":
+        base = key.expires_at if (key.expires_at and key.expires_at > now) else now
+        key.expires_at = base + delta
+        key.is_revoked = False
+
+    elif mode == "reduce":
+        if key.expires_at is None:
+            return jsonify({"error": "Questa key è a vita: impostane prima una durata."}), 400
+        new_expiry = key.expires_at - delta
+        if new_expiry <= now:
+            key.expires_at = now
+            key.is_revoked = True
+        else:
+            key.expires_at = new_expiry
+
+    db.session.commit()
+    return jsonify({"success": True, "key": key.to_dict(include_user=True)})
 
 
 @app.route("/api/admin/parse-cookies", methods=["POST"])

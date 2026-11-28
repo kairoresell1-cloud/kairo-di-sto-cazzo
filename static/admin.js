@@ -4,7 +4,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   loadStats();
   loadKeysTable();
-  
+  setupDurationPicker('genDuration', 'genAmountWrap', 'genAmountLabel');
+  setupDurationPicker('modDuration', 'modAmountWrap', 'modAmountLabel');
+
+  // Keep expiry countdowns in the table fresh, and quietly drop keys that
+  // expired while the page was open (they disappear once the server sweep
+  // revokes them on the next fetch).
+  setInterval(() => { tickExpiryPills(); }, 1000);
+  setInterval(() => { loadKeysTable(document.getElementById('searchKeys').value); loadStats(); }, 30000);
+
   if (user.is_owner) {
     document.getElementById('nav-tab-admins').classList.remove('hidden');
     loadUsersTable();
@@ -59,24 +67,27 @@ async function loadStats() {
   }
 }
 
+let _allKeysCache = [];
+
 async function loadKeysTable(search = '') {
   try {
     const res = await fetch('/api/admin/keys');
     if (!res.ok) return;
     const data = await res.json();
     let keys = data.keys || [];
-    
+    _allKeysCache = keys;
+
     if (search) {
       const s = search.toLowerCase();
       keys = keys.filter(k => k.key_code.toLowerCase().includes(s) || (k.user_email && k.user_email.toLowerCase().includes(s)));
     }
-    
+
     const tbody = document.getElementById('keysTableBody');
     tbody.innerHTML = keys.map(k => {
       let statusBadge = `<span class="badge badge-success">Available</span>`;
       if (k.is_revoked) statusBadge = `<span class="badge badge-error">Revoked</span>`;
       else if (k.redeemed_at) statusBadge = `<span class="badge badge-blue">Redeemed</span>`;
-      
+
       let cookieBadge = '-';
       if (k.redeemed_at) {
         cookieBadge = `<div class="badge ${k.cookie_valid ? 'badge-success' : 'badge-error'}">
@@ -89,10 +100,14 @@ async function loadKeysTable(search = '') {
         <tr>
           <td class="mono">${k.key_code}</td>
           <td>${statusBadge}</td>
+          <td>${expiryPillHtml(k)}</td>
           <td>${k.user_email || '-'}</td>
           <td>${cookieBadge}</td>
           <td>
-            ${!k.is_revoked ? `<button class="btn btn-danger btn-sm" onclick="revokeKey(${k.id})">Revoke</button>` : ''}
+            <div style="display:flex;gap:6px">
+              ${!k.is_revoked ? `<button class="btn btn-secondary btn-sm" onclick="openExpiryModal(${k.id})">Duration</button>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="revokeKey(${k.id})">Delete</button>
+            </div>
           </td>
         </tr>
       `;
@@ -102,10 +117,131 @@ async function loadKeysTable(search = '') {
   }
 }
 
+// ── Expiry countdown rendering ──────────────────────────────────────────────
+
+function formatRemaining(seconds) {
+  if (seconds <= 0) return 'Expired';
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (d > 0) return `${d}g ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function expiryPillHtml(k) {
+  if (k.is_revoked && !k.is_lifetime && k.expires_at) {
+    return `<span class="expiry-pill gone">Expired</span>`;
+  }
+  if (k.is_lifetime) {
+    return `<span class="expiry-pill life">Lifetime</span>`;
+  }
+  const secs = k.seconds_remaining ?? 0;
+  const cls = secs <= 0 ? 'gone' : (secs < 3600 ? 'soon' : 'ok');
+  return `<span class="expiry-pill ${cls}" data-expires-at="${k.expires_at}">${formatRemaining(secs)}</span>`;
+}
+
+function tickExpiryPills() {
+  document.querySelectorAll('.expiry-pill[data-expires-at]').forEach(el => {
+    const expiresAt = new Date(el.dataset.expiresAt).getTime();
+    const secs = Math.round((expiresAt - Date.now()) / 1000);
+    el.textContent = formatRemaining(secs);
+    el.classList.remove('ok', 'soon', 'gone');
+    el.classList.add(secs <= 0 ? 'gone' : (secs < 3600 ? 'soon' : 'ok'));
+  });
+}
+
+// ── Duration picker (shared by the generate form and the duration modal) ──
+
+function setupDurationPicker(groupId, amountWrapId, amountLabelId) {
+  const seg = document.getElementById(groupId).querySelector('.duration-seg');
+  const amountWrap = document.getElementById(amountWrapId);
+  const amountLabel = document.getElementById(amountLabelId);
+
+  seg.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const unit = btn.dataset.unit;
+      if (unit === 'lifetime') {
+        amountWrap.classList.add('hidden-amount');
+      } else {
+        amountWrap.classList.remove('hidden-amount');
+        if (amountLabel) amountLabel.textContent = unit;
+      }
+    });
+  });
+}
+
+function getDurationPickerValue(groupId, amountInputId) {
+  const seg = document.getElementById(groupId).querySelector('.duration-seg');
+  const active = seg.querySelector('button.on');
+  const unit = active ? active.dataset.unit : 'hours';
+  const amountInput = document.getElementById(amountInputId);
+  const amount = amountInput ? parseInt(amountInput.value, 10) || 1 : 1;
+  return { unit, amount };
+}
+
+// ── Duration management modal ───────────────────────────────────────────────
+
+let _expiryModalKeyId = null;
+
+window.openExpiryModal = function(keyId) {
+  const key = _allKeysCache.find(k => k.id === keyId);
+  if (!key) return;
+  _expiryModalKeyId = keyId;
+
+  document.getElementById('expiryModalKey').textContent = key.key_code;
+  document.getElementById('expiryModalCurrent').outerHTML = expiryPillHtml(key).replace('class="expiry-pill', 'id="expiryModalCurrent" class="expiry-pill');
+
+  document.getElementById('expiryModal').classList.remove('hidden');
+}
+
+window.closeExpiryModal = function() {
+  document.getElementById('expiryModal').classList.add('hidden');
+  _expiryModalKeyId = null;
+}
+
+window.applyExpiryAction = async function(mode) {
+  if (!_expiryModalKeyId) return;
+  const body = { key_id: _expiryModalKeyId, mode };
+
+  if (mode !== 'lifetime') {
+    const { unit, amount } = getDurationPickerValue('modDuration', 'modAmount');
+    body.unit = unit;
+    body.amount = amount;
+  }
+
+  const res = await api('POST', '/api/admin/set-key-expiry', body);
+  if (res.success) {
+    const labels = { set: 'Durata impostata', extend: 'Tempo aggiunto', reduce: 'Tempo rimosso', lifetime: 'Impostata a vita' };
+    showToast(labels[mode] || 'Aggiornato', 'success');
+    closeExpiryModal();
+    loadKeysTable(document.getElementById('searchKeys').value);
+    loadStats();
+  } else {
+    showToast(res.error || 'Operazione non riuscita', 'error');
+  }
+}
+
+window.revokeKeyFromModal = async function() {
+  if (!_expiryModalKeyId) return;
+  const id = _expiryModalKeyId;
+  closeExpiryModal();
+  await revokeKey(id);
+}
+
 window.generateNewKeys = async function() {
   const count = document.getElementById('genCount').value;
-  const res = await api('POST', '/api/admin/generate-keys', { count: parseInt(count) });
-  
+  const { unit, amount } = getDurationPickerValue('genDuration', 'genAmount');
+  const res = await api('POST', '/api/admin/generate-keys', {
+    count: parseInt(count),
+    duration_unit: unit,
+    duration_amount: amount,
+  });
+
   if (res.keys) {
     showToast(`Generated ${res.keys.length} keys`, 'success');
     const resultDiv = document.getElementById('genResult');
